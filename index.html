@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador de placa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: banc de laboratori, directe i fàcil, com Tinkercad
+   IDEA: la taula del laboratori: placa negra, font i multímetre reals al costat
+   PICTURE: tota la taula és l'eina; tot s'arrossega
+   COLOUR and TYPE: banc gris clar, placa negra, borns vermells, multímetre blau; Barlow + Share Tech Mono
+   LAYOUT: barra de peces a dalt, taula al centre, ajuda a sota */
+:root{color-scheme:light dark;--bg:light-dark(#e9e7e2,#141414);--panel:light-dark(#fff,#1e1e1e);--ink:light-dark(#1a1a1a,#ececec);--mut:light-dark(#5d5d5d,#a9a9a9);--line:light-dark(#d4d1cb,#343434);--acc:#1f6fd0;--warn:light-dark(#b42318,#ff8a80);--ok:light-dark(#1f7a3a,#6fd08c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{padding:14px max(2vw,12px) 4px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.05;margin:0}
+header p{margin:0;color:var(--mut)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px max(2vw,12px);border-bottom:1px solid var(--line)}
+button,select{font:inherit;font-size:15px}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;padding:6px 12px;font-weight:600}
+button:hover{border-color:var(--mut)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button.add{display:flex;align-items:center;gap:8px}
+.chip{width:30px;height:12px;border-radius:6px;background:#f2d22e;border:1px solid #333;position:relative}
+.chip::after{content:"";position:absolute;left:10px;top:2px;width:10px;height:7px;background:#8b2a1c;border-radius:2px}
+.wchip{width:30px;height:14px;border:4px solid #d62828;border-bottom:0;border-radius:14px 14px 0 0}
+select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 8px}
+.sep{width:1px;height:30px;background:var(--line)}
+.stage{padding:10px max(2vw,12px)}
+.desk{background:light-dark(#d8d5cf,#222);border-radius:16px;padding:6px;overflow:auto}
+#sv{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.info{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;padding:0 max(2vw,12px) 26px}
+@media(max-width:900px){.info{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.card h2{font-size:18px;margin:0 0 6px}
+#say{font-size:17px}
+#say b{font-weight:700}
+.warn{color:var(--warn);font-weight:700}.good{color:var(--ok);font-weight:700}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:6px}
+.how div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:15px}
+.how svg{width:100%;height:84px;display:block}
+.how b{display:block;font-size:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+label.ck{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-right:12px}
+.small{font-size:14px;color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){.blink{animation:bl 1s ease-in-out infinite}@keyframes bl{50%{opacity:.3}}}
+</style>
+</head>
+<body>
+<header><h1>Simulador de la placa</h1><p>Arrossega les peces, els cables i les puntes del multímetre, com al Tinkercad.</p></header>
+<div class="bar">
+<button class="add" id="addR"><span class="chip"></span>+ Resistència</button>
+<select id="rval" aria-label="Valor de la nova resistència"></select>
+<span class="sep"></span>
+<button class="add" id="addW"><span class="wchip"></span>+ Cable</button>
+<select id="wcol" aria-label="Color del cable"><option value="#d62828">Vermell</option><option value="#151515">Negre</option><option value="#2f9e44">Verd</option><option value="#1f6fd0">Blau</option><option value="#f2b705">Groc</option></select>
+<span class="sep"></span>
+<button id="addV2">+ 2a font</button>
+<span class="sep"></span>
+<select id="pre" aria-label="Circuits ja muntats"><option value="">Circuits ja muntats…</option></select>
+<button id="undo">Desfer</button>
+<button id="del" disabled>Treure</button>
+<button id="clear">Buidar</button>
+</div>
+<div class="stage"><div class="desk"><svg id="sv" viewBox="0 0 1320 960" role="img" aria-label="Taula amb la placa, la font i el multímetre"></svg></div></div>
+<div class="info">
+<div class="card"><h2>Què està passant</h2><div id="say"></div>
+<div style="margin-top:8px"><label class="ck"><input type="checkbox" id="shn"> Pinta els nusos</label><label class="ck"><input type="checkbox" id="shv"> Mostra els valors</label></div>
+<div id="vals"></div></div>
+<div class="card"><h2>Com es fa servir</h2>
+<p class="small" style="margin:0 0 6px"><b>Moure:</b> arrossega qualsevol cosa. Una resistència s'arrossega pel mig (es mou sencera) o per un extrem (en canvia un sol forat). <b>Cable:</b> prem «+ Cable» i arrossega'n els extrems (o tot el cable pel mig) fins als forats que vulguis. També pots arrossegar des d'un forat buit fins a un altre. Per canviar-ne el color, toca'l i tria'n un altre. <b>Treure:</b> toca la peça i prem la × o «Treure».</p>
+<div class="how">
+<div><b>V⎓ · tensió</b><svg viewBox="0 0 200 84"><rect x="70" y="30" width="60" height="18" fill="#eee" stroke="#333"/><line x1="20" y1="39" x2="70" y2="39" stroke="#333" stroke-width="2"/><line x1="130" y1="39" x2="180" y2="39" stroke="#333" stroke-width="2"/><circle cx="62" cy="39" r="7" fill="#e53935"/><circle cx="138" cy="39" r="7" fill="#222"/><path d="M62 46 Q62 76 100 76 Q138 76 138 46" fill="none" stroke="#1f6fd0" stroke-width="2" stroke-dasharray="4 3"/></svg>Una punta a cada extrem. No cal tocar res.</div>
+<div><b>mA⎓ · corrent</b><svg viewBox="0 0 200 84"><rect x="110" y="30" width="60" height="18" fill="#eee" stroke="#333"/><line x1="10" y1="39" x2="50" y2="39" stroke="#333" stroke-width="2"/><line x1="170" y1="39" x2="195" y2="39" stroke="#333" stroke-width="2"/><circle cx="58" cy="39" r="7" fill="#e53935"/><circle cx="102" cy="39" r="7" fill="#222"/><circle cx="80" cy="66" r="13" fill="#2c4f86"/><text x="80" y="71" font-size="14" fill="#fff" text-anchor="middle" font-weight="700">A</text><line x1="58" y1="46" x2="72" y2="58" stroke="#e53935" stroke-width="2"/><line x1="102" y1="46" x2="88" y2="58" stroke="#222" stroke-width="2"/></svg>Obre el circuit (treu una pota o un cable) i posa les puntes als dos costats del forat.</div>
+<div><b>Ω · resistència</b><svg viewBox="0 0 200 84"><rect x="70" y="30" width="60" height="18" fill="#eee" stroke="#333"/><circle cx="62" cy="39" r="7" fill="#e53935"/><circle cx="138" cy="39" r="7" fill="#222"/><text x="100" y="76" font-size="13" text-anchor="middle" fill="#b42318" font-weight="700">font apagada</text></svg>Apaga la font i posa una punta a cada extrem.</div>
+</div></div>
+</div>
+<script>
+{
+const COLS={A:80,B:200,C:320,D:440,E:560,F:680},ROWS=[120,300,480,660,840],HB=[210,390,570,750];
+const RX=24,RY=38,BD=28,VX=785,VY=[140,230,320,410,500,590,680,770,860];
+const S={},G={};
+const addS=(id,x,y,g,k)=>{S[id]={x,y,g};(G[g]=G[g]||{k,s:[]}).s.push(id)};
+ROWS.forEach((y,ri)=>Object.entries(COLS).forEach(([c,x])=>{const g=(ri+1)+c;
+ if('ACE'.includes(c))[['c',0,0],['tl',-RX,-RY],['tr',RX,-RY],['bl',-RX,RY],['br',RX,RY]].forEach(([k,dx,dy])=>addS(g+'.'+k,x+dx,y+dy,g,'X'));
+ else[['t',0,-BD],['b',0,BD],['l',-BD,0],['r',BD,0]].forEach(([k,dx,dy])=>addS(g+'.'+k,x+dx,y+dy,g,'D'))}));
+HB.forEach((y,i)=>['B','D','F'].forEach((c,j)=>addS(`h${i+1}.${j}`,COLS[c],y,'h'+(i+1),'H')));
+VY.forEach((y,j)=>addS('v.'+j,VX,y,'v','V'));
+const SIDS=Object.keys(S);
+const RVALS=[100,220,330,390,470,560,680,820,1000,2200,3300,4700,5600,10000];
+const HCOL={330:'#F2D22E',820:'#F2D22E',390:'#EDE8DA',680:'#EDE8DA',560:'#4F86E0',470:'#BDBDBD'};
+const NCOL=['#378ADD','#D85A30','#1D9E75','#BA7517','#7F77DD','#D4537E','#639922','#E24B4A','#888780'];
+const fmtR=v=>v>=1000?String(v/1000).replace('.',',')+' kΩ':v+' Ω';
+const num=(x,d)=>x.toFixed(d).replace('.',',');
+const MODES=[['OFF','OFF'],['Ω','Ω'],['V','V⎓'],['mA','mA⎓']];
+function blank(){return{els:[],src:{V1:{v:5,on:true,show:true,box:{x:900,y:40},p:null,n:null,pp:{x:930,y:210},np:{x:1010,y:210}},V2:{v:7,on:true,show:false,box:{x:1100,y:40},p:null,n:null,pp:{x:1130,y:210},np:{x:1210,y:210}}},
+ m:{mode:'V',box:{x:960,y:470},r:null,b:null,rp:{x:1000,y:880},bp:{x:1100,y:880}},sel:null,rval:330,wcol:'#d62828',shn:false,shv:false}}
+let st=load()||blank(),hist=[],drag=null;
+function load(){try{const j=JSON.parse(localStorage.getItem('placa-sim-v2'));return j&&j.els&&j.m&&j.m.box?j:null}catch(e){return null}}
+function save(){try{localStorage.setItem('placa-sim-v2',JSON.stringify(st))}catch(e){}}
+function snap(){hist.push(JSON.stringify(st));if(hist.length>80)hist.shift()}
+const gid=s=>S[s].g;
+function uf(){const p={};const f=x=>{p[x]=p[x]??x;return p[x]===x?x:(p[x]=f(p[x]))};st.els.filter(e=>e.t==='W').forEach(e=>{p[f(gid(e.a))]=f(gid(e.b))});return f}
+function nearest(x,y,max=30){let best=null,bd=max*max;for(const id of SIDS){const s=S[id],d=(s.x-x)**2+(s.y-y)**2;if(d<bd){bd=d;best=id}}return best}
+/* ---------- càlcul del circuit (anàlisi nodal) ---------- */
+function solve(o){const f=uf(),used=new Set(),R=[];
+ st.els.forEach(e=>{if(e.t!=='R')return;const a=f(gid(e.a)),b=f(gid(e.b));used.add(a);used.add(b);R.push([a,b,1/e.v])});
+ const V=[];if(o.src)for(const k of['V1','V2']){const s=st.src[k];if(s.show&&s.on&&s.p&&s.n){const a=f(gid(s.p)),b=f(gid(s.n));if(a===b)return{err:`Curtcircuit! Els dos borns de ${k} són al mateix nus.`};used.add(a);used.add(b);V.push([a,b,+s.v])}}
+ if(o.amm){used.add(o.amm[0]);used.add(o.amm[1]);R.push([o.amm[0],o.amm[1],1])}
+ if(o.it){used.add(o.it[0]);used.add(o.it[1])}
+ const nodes=[...used];if(!nodes.length)return{v:{}};
+ const gnd=V.length?V[0][1]:nodes[0],idx={};let n=0;nodes.forEach(x=>{if(x!==gnd)idx[x]=n++});
+ const N=n+V.length,A=Array.from({length:N},()=>new Float64Array(N)),z=new Float64Array(N);
+ const g2=(a,b,g)=>{const i=idx[a],j=idx[b];if(i!==undefined)A[i][i]+=g;if(j!==undefined)A[j][j]+=g;if(i!==undefined&&j!==undefined){A[i][j]-=g;A[j][i]-=g}};
+ R.forEach(([a,b,g])=>g2(a,b,g));for(const x in idx)A[idx[x]][idx[x]]+=1e-9;
+ V.forEach(([a,b,v],k)=>{const r=n+k,i=idx[a],j=idx[b];if(i!==undefined){A[i][r]+=1;A[r][i]+=1}if(j!==undefined){A[j][r]-=1;A[r][j]-=1}z[r]=v});
+ if(o.it){const i=idx[o.it[0]],j=idx[o.it[1]];if(i!==undefined)z[i]+=1e-3;if(j!==undefined)z[j]-=1e-3}
+ for(let c=0;c<N;c++){let p=c;for(let r=c+1;r<N;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+  if(Math.abs(A[p][c])<1e-14)return{err:'Les dues fonts estan connectades entre si directament (curtcircuit).'};
+  [A[c],A[p]]=[A[p],A[c]];[z[c],z[p]]=[z[p],z[c]];
+  for(let r=0;r<N;r++)if(r!==c){const k=A[r][c]/A[c][c];if(k){for(let q=c;q<N;q++)A[r][q]-=k*A[c][q];z[r]-=k*z[c]}}}
+ const v={};v[gnd]=0;for(const x in idx)v[x]=z[idx[x]]/A[idx[x]][idx[x]];return{v}}
+const srcLive=()=>['V1','V2'].some(k=>{const s=st.src[k];return s.show&&s.on&&s.p&&s.n});
+function reading(){const m=st.m;
+ if(m.mode==='OFF')return{lcd:'',say:'El multímetre està <b>apagat</b>. Toca la roda del multímetre per triar <b>Ω</b>, <b>V⎓</b> o <b>mA⎓</b>.'};
+ const red=m.mode==='mA'?'mA':'VΩ';
+ if(!m.r&&!m.b)return{lcd:'- - -',say:`Arrossega la <b>punta vermella</b> (born ${red}) i la <b>punta negra</b> (COM) fins a forats de la placa.`};
+ if(!m.r||!m.b)return{lcd:'- - -',say:`Falta posar la punta ${m.r?'<b>negra</b>':'<b>vermella</b>'} en un forat.`};
+ const f=uf(),r=f(gid(m.r)),b=f(gid(m.b));
+ if(m.mode==='V'){const s=solve({src:true});if(s.err)return{lcd:'Err',say:`<span class="warn">${s.err}</span>`};const d=(s.v[r]??0)-(s.v[b]??0);
+  return{lcd:num(d,2)+' V',say:r===b?'Les dues puntes són al <b>mateix nus</b>: entre elles no hi ha tensió.':srcLive()?`Tensió entre la punta vermella i la negra: <b>${num(d,2)} V</b>.${d<0?' Surt negativa perquè la vermella és al punt de menys tensió.':''}`:'La font està <b>apagada</b> o no connectada: no hi ha tensió.'}}
+ if(m.mode==='mA'){if(r===b)return{lcd:'0,00 mA',say:'Les dues puntes són al <b>mateix nus</b>: el corrent no passa pel multímetre, passa per la placa. Per mesurar corrent has d\'<b>obrir el circuit</b> i posar el multímetre al forat.'};
+  const s=solve({src:true,amm:[r,b]});if(s.err)return{lcd:'Err',say:`<span class="warn">${s.err}</span>`};const i=(s.v[r]??0)-(s.v[b]??0);
+  if(Math.abs(i)>0.4)return{lcd:'FUSE',say:'<span class="warn">Has fos el fusible!</span> Hi passaven més de 400 mA: el multímetre estava <b>en paral·lel</b> (tocant els dos extrems d\'una resistència o de la font). En mA s\'ha de posar <b>en sèrie</b>.'};
+  const par=st.els.find(e=>e.t==='R'&&((f(gid(e.a))===r&&f(gid(e.b))===b)||(f(gid(e.a))===b&&f(gid(e.b))===r)));
+  if(par)return{lcd:num(i*1000,2)+' mA',say:`<span class="warn">Compte: has posat l'amperímetre en paral·lel amb la resistència de ${fmtR(par.v)}.</span> Com que l'amperímetre gairebé no té resistència, el corrent hi passa per dins en lloc de passar per la resistència: la "curtcircuita" i la lectura no és el corrent d'aquesta resistència. Per mesurar-lo, <b>treu una pota de la resistència</b> (arrossega-la a un grup buit) i posa les puntes als dos costats del forat.`};
+  return{lcd:num(i*1000,2)+' mA',say:`Passen <b>${num(Math.abs(i*1000),2)} mA</b> pel multímetre. ${i>=0?'Positiu: el corrent entra per la punta vermella.':'Negatiu: el corrent entra per la punta negra.'} Recorda: per mesurar bé el corrent d'una peça, tot el seu corrent ha de passar <b>per dins</b> del multímetre.`}}
+ if(srcLive())return{lcd:'Err',say:'<span class="warn">Apaga la font</span> (interruptor ON/OFF de la font) abans de mesurar resistència.'};
+ if(r===b)return{lcd:'0,0 Ω',say:'Les dues puntes són al mateix nus.'};
+ const s=solve({it:[r,b]}),R=((s.v[r]??0)-(s.v[b]??0))/1e-3;
+ if(!(R<2e7))return{lcd:'OL',say:'<b>OL</b>: circuit obert, no hi ha cap camí entre les dues puntes.'};
+ return{lcd:R>=1000?num(R/1000,3)+' kΩ':num(R,1)+' Ω',say:`Resistència entre les dues puntes: <b>${R>=1000?num(R/1000,3)+' kΩ':num(R,1)+' Ω'}</b>. Si hi ha altres peces connectades en paral·lel, també les mesures.`}}
+/* ---------- dibuix ---------- */
+const plugPos=(sock,free)=>sock?S[sock]:free;
+function lead(from,to,col){const mx=(from.x+to.x)/2,my=Math.max(from.y,to.y)+70;return `<path d="M${from.x} ${from.y} Q${mx} ${my} ${to.x} ${to.y}" fill="none" stroke="${col==='#222'?'#999':'#000'}" stroke-width="8" stroke-linecap="round"/><path d="M${from.x} ${from.y} Q${mx} ${my} ${to.x} ${to.y}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`}
+function plug(p,col,label,dk,sel){return `<g data-k="${dk}" style="cursor:grab">${sel?`<circle cx="${p.x}" cy="${p.y}" r="26" fill="#4dabff" opacity=".6"/>`:''}<circle cx="${p.x}" cy="${p.y}" r="22" fill="transparent"/><circle cx="${p.x}" cy="${p.y}" r="14" fill="${col}" stroke="#fff" stroke-width="3"/><circle cx="${p.x}" cy="${p.y}" r="5" fill="#bbb"/><text x="${p.x}" y="${p.y-22}" font-size="14" font-weight="700" text-anchor="middle" fill="${col==='#222'?'#111':col}" stroke="#fff" stroke-width="4" paint-order="stroke">${label}</text></g>`}
+function draw(){const sv=document.getElementById('sv'),f=uf();let h='';
+ h+=`<rect x="18" y="28" width="814" height="912" rx="20" fill="#121212"/>`;
+ const act=new Set();st.els.forEach(e=>{act.add(f(gid(e.a)));act.add(f(gid(e.b)))});['V1','V2'].forEach(k=>{const s=st.src[k];if(s.show){if(s.p)act.add(f(gid(s.p)));if(s.n)act.add(f(gid(s.n)))}});
+ const ncol={};let ci=0,sol=null;if(st.shn){[...act].forEach(r=>ncol[r]=NCOL[ci++%NCOL.length]);sol=solve({src:true})}
+ for(const g in G){const gg=G[g],col=ncol[f(g)];
+  if(col){const xs=gg.s.map(s=>S[s].x),ys=gg.s.map(s=>S[s].y),x0=Math.min(...xs)-20,x1=Math.max(...xs)+20,y0=Math.min(...ys)-20,y1=Math.max(...ys)+20;h+=`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="16" fill="${col}" fill-opacity=".35" stroke="${col}" stroke-width="3"/>`}
+  if(gg.k==='X'||gg.k==='D'){const c=gg.k==='X'?S[g+'.c']:{x:S[g+'.t'].x,y:S[g+'.l'].y};gg.s.forEach(s=>{if(!s.endsWith('.c'))h+=`<line x1="${c.x}" y1="${c.y}" x2="${S[s].x}" y2="${S[s].y}" stroke="#8d8d8d" stroke-width="1.6"/>`})}
+  else{const p=gg.s.map(s=>S[s]);h+=`<line x1="${p[0].x}" y1="${p[0].y}" x2="${p[p.length-1].x}" y2="${p[p.length-1].y}" stroke="#8d8d8d" stroke-width="1.6"/>`}
+  if(col&&sol&&!sol.err&&srcLive()){const vv=sol.v[f(g)];if(vv!==undefined){const p=S[gg.s[0]];h+=`<text x="${p.x+28}" y="${p.y-12}" font-size="15" font-weight="700" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">${num(vv,2)} V</text>`}}}
+ for(const id of SIDS){const s=S[id],x=G[s.g].k==='X';h+=x?`<circle cx="${s.x}" cy="${s.y}" r="11" fill="#d63a3a"/><circle cx="${s.x}" cy="${s.y}" r="5" fill="#2a0a0a"/>`:`<circle cx="${s.x}" cy="${s.y}" r="9.5" fill="#8f8f8f"/><circle cx="${s.x}" cy="${s.y}" r="4.5" fill="#111"/>`;
+  h+=`<circle data-k="s|${id}" cx="${s.x}" cy="${s.y}" r="16" fill="transparent" style="cursor:crosshair"/>`}
+ let xb=null;
+ st.els.forEach((e,i)=>{let a=S[e.a],b=S[e.b];if(drag&&drag.kind==='el'&&drag.i===i){a=drag.pa;b=drag.pb}const sel=st.sel&&st.sel.k==='e'&&st.sel.i===i;
+  const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,L=Math.hypot(b.x-a.x,b.y-a.y)||1,ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;
+  if(e.t==='R'){const c=HCOL[e.v]||'#e7dcc0';if(sel)xb=[mx+uy*-44,my-ux*-44];
+   h+=`<g>${sel?`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#4dabff" stroke-width="46" stroke-linecap="round" opacity=".7"/>`:''}<g data-k="rb|${i}" style="cursor:move"><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#333" stroke-width="32" stroke-linecap="round"/><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${c}" stroke-width="28" stroke-linecap="round"/><line x1="${mx-ux*18}" y1="${my-uy*18}" x2="${mx+ux*18}" y2="${my+uy*18}" stroke="#8b2a1c" stroke-width="11" stroke-linecap="round"/><rect x="${mx-34+uy*30}" y="${my-13-ux*30}" width="68" height="24" rx="6" fill="#fff" stroke="#333"/><text x="${mx+uy*30}" y="${my+4-ux*30}" font-size="14" font-weight="700" text-anchor="middle" fill="#111">${fmtR(e.v)}</text></g>`+
+   `<circle data-k="re|${i}|a" cx="${a.x}" cy="${a.y}" r="12" fill="#ddd" stroke="#333" stroke-width="2" style="cursor:grab"/><circle data-k="re|${i}|b" cx="${b.x}" cy="${b.y}" r="12" fill="#ddd" stroke="#333" stroke-width="2" style="cursor:grab"/></g>`}
+  else{const cx=mx-uy*40,cy=my+ux*40,d=`M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y}`;if(sel)xb=[(a.x+2*cx+b.x)/4+20,(a.y+2*cy+b.y)/4-20];
+   h+=`<g>${sel?`<path d="${d}" fill="none" stroke="#4dabff" stroke-width="20" opacity=".7"/>`:''}<g data-k="wb|${i}" style="cursor:pointer"><path d="${d}" fill="none" stroke="${e.c==='#151515'?'#bbb':'#000'}" stroke-width="10"/><path d="${d}" fill="none" stroke="${e.c}" stroke-width="7"/><path d="${d}" fill="none" stroke="transparent" stroke-width="24"/></g><circle data-k="we|${i}|a" cx="${a.x}" cy="${a.y}" r="14" fill="${e.c}" stroke="#000" stroke-width="2" style="cursor:grab"/><circle data-k="we|${i}|b" cx="${b.x}" cy="${b.y}" r="14" fill="${e.c}" stroke="#000" stroke-width="2" style="cursor:grab"/></g>`}});
+ if(drag&&drag.kind==='wire'){h+=`<line x1="${S[drag.from].x}" y1="${S[drag.from].y}" x2="${drag.x}" y2="${drag.y}" stroke="${st.wcol||'#d62828'}" stroke-width="6" stroke-dasharray="8 6" stroke-linecap="round"/>`}
+ /* fonts */
+ ['V1','V2'].forEach(k=>{const s=st.src[k];if(!s.show)return;const B=s.box,pj={x:B.x+50,y:B.y+130},nj={x:B.x+130,y:B.y+130};
+  const P=dragPos('sp',k,'p')||plugPos(s.p,s.pp),Nn=dragPos('sp',k,'n')||plugPos(s.n,s.np);
+  h+=`<g data-k="sbox|${k}" style="cursor:move"><rect x="${B.x}" y="${B.y}" width="180" height="150" rx="12" fill="#d9dde2" stroke="#666" stroke-width="2"/><text x="${B.x+14}" y="${B.y+24}" font-size="15" font-weight="700" fill="#333">FONT ${k}</text></g>`;
+  h+=`<rect x="${B.x+14}" y="${B.y+34}" width="96" height="40" rx="5" fill="#1d2a1d"/><text x="${B.x+102}" y="${B.y+62}" font-size="24" font-family="Share Tech Mono" text-anchor="end" fill="${s.on?'#7CFC7C':'#355235'}">${num(+s.v,1)} V</text>`;
+  h+=`<g data-k="sv|${k}|-1" style="cursor:pointer"><rect x="${B.x+118}" y="${B.y+34}" width="24" height="40" rx="5" fill="#fff" stroke="#666"/><text x="${B.x+130}" y="${B.y+60}" font-size="20" text-anchor="middle" fill="#111">−</text></g><g data-k="sv|${k}|1" style="cursor:pointer"><rect x="${B.x+146}" y="${B.y+34}" width="24" height="40" rx="5" fill="#fff" stroke="#666"/><text x="${B.x+158}" y="${B.y+60}" font-size="20" text-anchor="middle" fill="#111">+</text></g>`;
+  h+=`<g data-k="son|${k}" style="cursor:pointer"><rect x="${B.x+14}" y="${B.y+82}" width="70" height="26" rx="13" fill="${s.on?'#2f9e44':'#999'}"/><circle cx="${s.on?B.x+71:B.x+27}" cy="${B.y+95}" r="10" fill="#fff"/><text x="${s.on?B.x+38:B.x+58}" y="${B.y+100}" font-size="12" font-weight="700" text-anchor="middle" fill="#fff">${s.on?'ON':'OFF'}</text></g>`;
+  h+=`<circle cx="${pj.x}" cy="${pj.y}" r="10" fill="#d62828" stroke="#333"/><text x="${pj.x-16}" y="${pj.y+5}" font-size="14" font-weight="700" text-anchor="end" fill="#333">+</text><circle cx="${nj.x}" cy="${nj.y}" r="10" fill="#222" stroke="#333"/><text x="${nj.x+16}" y="${nj.y+5}" font-size="14" font-weight="700" fill="#333">−</text>`;
+  h+=lead(pj,P,'#d62828')+lead(nj,Nn,'#222');
+  const sp=st.sel&&st.sel.k==='sp'&&st.sel.x===k;h+=plug(P,'#d62828',k+'+',`sp|${k}|p`,sp&&st.sel.y==='p')+plug(Nn,'#222',k+'−',`sp|${k}|n`,sp&&st.sel.y==='n');
+  if(sp){const q=st.sel.y==='p'?P:Nn;xb=[q.x+30,q.y-30]}});
+ /* multímetre */
+ const m=st.m,B=m.box,r=reading(),jr={x:B.x+(m.mode==='mA'?40:200),y:B.y+300},jc={x:B.x+120,y:B.y+300};
+ h+=`<g data-k="mbox" style="cursor:move"><rect x="${B.x}" y="${B.y}" width="240" height="340" rx="22" fill="#2c4f86"/><rect x="${B.x+10}" y="${B.y+10}" width="220" height="320" rx="16" fill="#ece6d3"/><text x="${B.x+120}" y="${B.y+32}" font-size="14" font-weight="700" text-anchor="middle" fill="#2c4f86">MULTÍMETRE</text></g>`;
+ h+=`<rect x="${B.x+24}" y="${B.y+42}" width="192" height="62" rx="6" fill="#b7c3a3" stroke="#555" stroke-width="2"/><text x="${B.x+206}" y="${B.y+88}" font-size="${String(r.lcd).length>8?26:34}" font-family="Share Tech Mono" text-anchor="end" fill="#111">${r.lcd||''}</text>`;
+ const cx=B.x+120,cy=B.y+160;h+=`<circle cx="${cx}" cy="${cy}" r="36" fill="#cfcfcf" stroke="#888" stroke-width="3"/>`;
+ const ang={OFF:-150,'Ω':-110,V:-70,mA:-30};MODES.forEach(([k,l],i)=>{const x=B.x+33+i*58,y=B.y+232;const on=m.mode===k;
+  h+=`<g data-k="mode|${k}" style="cursor:pointer"><rect x="${x-26}" y="${y-18}" width="52" height="34" rx="8" fill="${on?'#1a1a1a':'#fff'}" stroke="#888"/><text x="${x}" y="${y+5}" font-size="15" font-weight="700" text-anchor="middle" fill="${on?'#fff':'#1a1a1a'}">${l}</text></g>`});
+ const pa=ang[m.mode]*Math.PI/180;h+=`<line x1="${cx-30*Math.cos(pa)}" y1="${cy-30*Math.sin(pa)}" x2="${cx+30*Math.cos(pa)}" y2="${cy+30*Math.sin(pa)}" stroke="#555" stroke-width="14" stroke-linecap="round"/>`;
+ [['µA mA',B.x+40,m.mode==='mA'],['COM',B.x+120,1],['VΩ',B.x+200,m.mode!=='mA']].forEach(([l,x,on],i)=>{h+=`<circle cx="${x}" cy="${B.y+300}" r="12" fill="${i===1?'#222':on?'#d62828':'#bbb'}" stroke="#333" stroke-width="2"/><text x="${x}" y="${B.y+326}" font-size="12" font-weight="700" text-anchor="middle" fill="#333">${l}</text>`});
+ const RP=dragPos('mp','r')||plugPos(m.r,m.rp),BP=dragPos('mp','b')||plugPos(m.b,m.bp);
+ h+=lead(jr,RP,'#e53935')+lead(jc,BP,'#222');const ms=st.sel&&st.sel.k==='mp';
+ h+=plug(RP,'#e53935','vermella','mp|r',ms&&st.sel.x==='r')+plug(BP,'#222','negra','mp|b',ms&&st.sel.x==='b');
+ if(xb)h+=`<g data-k="x" style="cursor:pointer"><circle cx="${xb[0]}" cy="${xb[1]}" r="20" fill="#d62828" stroke="#fff" stroke-width="3"/><path d="M${xb[0]-7} ${xb[1]-7}L${xb[0]+7} ${xb[1]+7}M${xb[0]+7} ${xb[1]-7}L${xb[0]-7} ${xb[1]+7}" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g>`;
+ sv.innerHTML=h;
+ document.getElementById('say').innerHTML=r.say;
+ const d=document.getElementById('del');d.disabled=!st.sel;d.textContent=st.sel?'Treure '+selName():'Treure';
+ document.getElementById('addV2').textContent=st.src.V2.show?'− 2a font':'+ 2a font';
+ document.getElementById('rval').value=st.rval;document.getElementById('wcol').value=st.wcol||'#d62828';document.querySelector('.wchip').style.borderColor=st.wcol||'#d62828';document.getElementById('shn').checked=st.shn;document.getElementById('shv').checked=st.shv;
+ vals();save()}
+function dragPos(kind,a,b){if(!drag||drag.kind!==kind)return null;if(kind==='sp'&&drag.k===a&&drag.end===b)return{x:drag.x,y:drag.y};if(kind==='mp'&&drag.end===a)return{x:drag.x,y:drag.y};return null}
+function selName(){const s=st.sel;if(!s)return'';if(s.k==='e'){const e=st.els[s.i];return e?(e.t==='R'?fmtR(e.v):'cable'):''}if(s.k==='sp')return 'born '+s.x+(s.y==='p'?'+':'−');return 'punta '+(s.x==='r'?'vermella':'negra')}
+function vals(){const box=document.getElementById('vals');if(!st.shv){box.innerHTML='';return}
+ const f=uf(),s=solve({src:true});if(s.err){box.innerHTML=`<p class="warn">${s.err}</p>`;return}
+ const rows=st.els.filter(e=>e.t==='R').map(e=>{const dv=Math.abs((s.v[f(gid(e.a))]??0)-(s.v[f(gid(e.b))]??0));return `<tr><td>${fmtR(e.v)}</td><td>${num(dv,2)} V</td><td>${num(dv/e.v*1000,2)} mA</td></tr>`}).join('');
+ box.innerHTML=rows?`<table style="margin-top:6px"><thead><tr><th>Resistència</th><th>Tensió</th><th>Corrent</th></tr></thead><tbody>${rows}</tbody></table><p class="small">Valors calculats, per comprovar les teves mesures.</p>`:'<p class="small">Encara no hi ha resistències.</p>'}
+/* ---------- arrossegar ---------- */
+const sv=document.getElementById('sv');
+function pt(ev){const p=sv.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(sv.getScreenCTM().inverse())}
+sv.addEventListener('pointerdown',ev=>{const t=ev.target.closest('[data-k]');const P=pt(ev);
+ if(!t){if(st.sel){st.sel=null;draw()}return}
+ const [k,a,b]=t.dataset.k.split('|');ev.preventDefault();
+ if(k==='x'){delSel();return}
+ if(k==='mode'){snap();st.m.mode=a;draw();return}
+ if(k==='son'){snap();st.src[a].on=!st.src[a].on;draw();return}
+ if(k==='sv'){snap();const s=st.src[a];s.v=Math.max(0,Math.min(30,Math.round((+s.v+(+b)*0.5)*10)/10));draw();return}
+ sv.setPointerCapture(ev.pointerId);
+ if(k==='s')drag={kind:'wire',from:a,x:P.x,y:P.y,sx:P.x,sy:P.y};
+ else if(k==='rb'||k==='wb'){const e=st.els[+a];drag={kind:'el',i:+a,body:true,a0:{...S[e.a]},b0:{...S[e.b]},pa:{...S[e.a]},pb:{...S[e.b]},sx:P.x,sy:P.y}}
+ else if(k==='re'||k==='we'){const e=st.els[+a];drag={kind:'el',i:+a,body:false,end:b,a0:{...S[e.a]},b0:{...S[e.b]},pa:{...S[e.a]},pb:{...S[e.b]},sx:P.x,sy:P.y}}
+ else if(k==='sp'){const s=st.src[a];const p=plugPos(s[b],s[b+'p']);drag={kind:'sp',k:a,end:b,x:p.x,y:p.y,ox:P.x-p.x,oy:P.y-p.y,sx:P.x,sy:P.y}}
+ else if(k==='mp'){const m=st.m;const p=plugPos(m[a],m[a+'p']);drag={kind:'mp',end:a,x:p.x,y:p.y,ox:P.x-p.x,oy:P.y-p.y,sx:P.x,sy:P.y}}
+ else if(k==='sbox'){const B=st.src[a].box;drag={kind:'sbox',k:a,ox:P.x-B.x,oy:P.y-B.y,sx:P.x,sy:P.y}}
+ else if(k==='mbox'){const B=st.m.box;drag={kind:'mbox',ox:P.x-B.x,oy:P.y-B.y,sx:P.x,sy:P.y}}
+ drag.moved=false;drag.snapped=false;draw()});
+sv.addEventListener('pointermove',ev=>{if(!drag)return;const P=pt(ev);if(Math.hypot(P.x-drag.sx,P.y-drag.sy)>5){if(!drag.moved&&drag.kind!=='wire'){snap();drag.snapped=true}drag.moved=true}if(!drag.moved)return;
+ const dx=P.x-drag.sx,dy=P.y-drag.sy;
+ if(drag.kind==='wire'){drag.x=P.x;drag.y=P.y}
+ else if(drag.kind==='el'){if(drag.body){drag.pa={x:drag.a0.x+dx,y:drag.a0.y+dy};drag.pb={x:drag.b0.x+dx,y:drag.b0.y+dy}}else if(drag.end==='a')drag.pa={x:drag.a0.x+dx,y:drag.a0.y+dy};else drag.pb={x:drag.b0.x+dx,y:drag.b0.y+dy}}
+ else if(drag.kind==='sp'||drag.kind==='mp'){drag.x=P.x-drag.ox;drag.y=P.y-drag.oy}
+ else if(drag.kind==='sbox'){st.src[drag.k].box={x:clamp(P.x-drag.ox,0,1140),y:clamp(P.y-drag.oy,0,810)}}
+ else if(drag.kind==='mbox'){st.m.box={x:clamp(P.x-drag.ox,0,1080),y:clamp(P.y-drag.oy,0,620)}}
+ draw()});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function endDrag(ev){if(!drag)return;const d=drag;drag=null;
+ if(!d.moved){if(d.snapped)hist.pop();
+  if(d.kind==='el'){st.sel={k:'e',i:d.i};const e=st.els[d.i];if(e.t==='W')st.wcol=e.c;else st.rval=e.v}else if(d.kind==='sp')st.sel={k:'sp',x:d.k,y:d.end};else if(d.kind==='mp')st.sel={k:'mp',x:d.end};
+  draw();return}
+ if(d.kind==='wire'){const to=nearest(d.x,d.y);if(to&&to!==d.from){snap();st.els.push({t:'W',a:d.from,b:to,c:st.wcol||'#d62828'});st.sel={k:'e',i:st.els.length-1}}}
+ else if(d.kind==='el'){const e=st.els[d.i];let na,nb;
+  if(d.body&&!d.end){na=nearest(d.pa.x,d.pa.y,70);if(na){const t={x:S[na].x+(d.b0.x-d.a0.x),y:S[na].y+(d.b0.y-d.a0.y)};nb=nearest(t.x,t.y,70)}}
+  else{na=d.end==='b'?e.a:nearest(d.pa.x,d.pa.y,45);nb=d.end==='a'?e.b:nearest(d.pb.x,d.pb.y,45)}
+  if(na&&nb&&na!==nb){e.a=na;e.b=nb}st.sel={k:'e',i:d.i}}
+ else if(d.kind==='sp'){const s=st.src[d.k],to=nearest(d.x,d.y);s[d.end]=to;if(!to)s[d.end+'p']={x:d.x,y:d.y}}
+ else if(d.kind==='mp'){const to=nearest(d.x,d.y);st.m[d.end]=to;if(!to)st.m[d.end+'p']={x:d.x,y:d.y}}
+ draw()}
+sv.addEventListener('pointerup',endDrag);sv.addEventListener('pointercancel',endDrag);
+function delSel(){const s=st.sel;if(!s)return;snap();
+ if(s.k==='e')st.els.splice(s.i,1);else if(s.k==='sp'){const q=st.src[s.x];q[s.y+'p']={x:q.box.x+(s.y==='p'?30:150),y:q.box.y+190};q[s.y]=null}else if(s.k==='mp'){st.m[s.x+'p']={x:st.m.box.x+(s.x==='r'?40:140),y:Math.min(940,st.m.box.y+410)};st.m[s.x]=null}
+ st.sel=null;draw()}
+/* ---------- barra ---------- */
+document.getElementById('rval').innerHTML=RVALS.map(v=>`<option value="${v}">${fmtR(v)}</option>`).join('');
+document.getElementById('rval').addEventListener('change',e=>{st.rval=+e.target.value;if(st.sel&&st.sel.k==='e'&&st.els[st.sel.i].t==='R'){snap();st.els[st.sel.i].v=st.rval}draw()});
+document.getElementById('addR').addEventListener('click',()=>{const used=new Set();st.els.forEach(e=>{used.add(e.a);used.add(e.b)});
+ const nx={A:'B',C:'D',E:'F'},cand=[];for(const r of[1,2,3,4,5])for(const c of['A','C','E'])cand.push([`${r}${c}.tr`,`${r}${nx[c]}.t`],[`${r}${c}.br`,`${r}${nx[c]}.b`]);
+ const spot=cand.find(([a,b])=>!used.has(a)&&!used.has(b))||cand[0];snap();st.els.push({t:'R',a:spot[0],b:spot[1],v:st.rval});st.sel={k:'e',i:st.els.length-1};draw()});
+document.getElementById('wcol').addEventListener('change',e=>{st.wcol=e.target.value;if(st.sel&&st.sel.k==='e'&&st.els[st.sel.i]&&st.els[st.sel.i].t==='W'){snap();st.els[st.sel.i].c=st.wcol}draw()});
+document.getElementById('addW').addEventListener('click',()=>{const used=new Set();st.els.forEach(e=>{used.add(e.a);used.add(e.b)});['V1','V2'].forEach(k=>{used.add(st.src[k].p);used.add(st.src[k].n)});
+ const cand=[];for(const r of[1,2,3,4,5])for(const c of['A','C','E'])cand.push([`${r}${c}.bl`,`${r}${c==='A'?'B':c==='C'?'D':'F'}.l`]);for(const r of[1,2,3,4])for(const c of['A','C','E'])cand.push([`${r}${c}.br`,`${r+1}${c}.tr`]);
+ const spot=cand.find(([a,b])=>S[a]&&S[b]&&!used.has(a)&&!used.has(b))||['1A.bl','2A.tl'];snap();st.els.push({t:'W',a:spot[0],b:spot[1],c:st.wcol||'#d62828'});st.sel={k:'e',i:st.els.length-1};draw()});
+document.getElementById('addV2').addEventListener('click',()=>{snap();st.src.V2.show=!st.src.V2.show;draw()});
+document.getElementById('undo').addEventListener('click',()=>{if(hist.length){st=JSON.parse(hist.pop());draw()}});
+document.getElementById('del').addEventListener('click',delSel);
+document.getElementById('clear').addEventListener('click',()=>{snap();const o=st;st=blank();st.rval=o.rval;draw()});
+document.getElementById('shn').addEventListener('change',e=>{st.shn=e.target.checked;draw()});
+document.getElementById('shv').addEventListener('change',e=>{st.shv=e.target.checked;draw()});
+document.addEventListener('keydown',ev=>{if(ev.target.matches('input,select'))return;if((ev.key==='Delete'||ev.key==='Backspace')&&st.sel){ev.preventDefault();delSel()}else if(ev.key==='Escape'){st.sel=null;draw()}else if((ev.ctrlKey||ev.metaKey)&&ev.key==='z'&&hist.length){ev.preventDefault();st=JSON.parse(hist.pop());draw()}});
+const R_=(a,b,v)=>({t:'R',a,b,v}),W_=(a,b,c)=>({t:'W',a,b,c});
+const PRE={
+ 'Sèrie 330 + 820':{els:[R_('1C.bl','2B.t',330),R_('2B.b','3A.tr',820)],V1:[5,'1C.tr','3A.br']},
+ 'Paral·lel 330 ∥ 820':{els:[R_('2C.tr','2D.t',330),R_('2C.br','2D.b',820)],V1:[5,'2C.tl','2D.r']},
+ 'Paral·lel de 3':{els:[W_('2C.bl','3C.tl','#1f6fd0'),W_('2D.r','3D.r','#1f6fd0'),R_('2C.tr','2D.t',390),R_('2C.br','2D.b',560),R_('3C.br','3D.b',820)],V1:[5,'2C.tl','3D.l']},
+ 'El teu: 390 ∥ (680 + 330)':{els:[W_('1B.r','1D.l','#d62828'),W_('2B.b','3D.l','#d62828'),R_('1B.b','2B.t',390),R_('1D.b','2E.tl',680),R_('2E.bl','3D.t',330)],V1:[5,'1B.l','2B.l']},
+ 'Pràctica 3 (figura 2)':{els:[W_('1C.tl','2D.t','#d62828'),W_('3A.br','3C.bl','#151515'),W_('3A.bl','4B.l','#d62828'),R_('1C.bl','2B.t',330),R_('2B.b','3A.tr',390),R_('2D.b','3C.tr',560),R_('4B.b','4C.c',820)],V1:[12,'1C.tr','4C.br']},
+ 'Kirchhoff (figura 3)':{els:[W_('1C.bl','2C.tl','#2f9e44'),W_('3B.b','4C.tl','#2f9e44'),W_('3D.b','4C.tr','#2f9e44'),W_('3F.b','4C.br','#2f9e44'),R_('2A.br','3B.t',330),R_('2C.br','3D.t',470),R_('2E.br','3F.t',820)],V1:[5,'1C.tl','2A.tl'],V2:[7,'1C.tr','2E.tr']}};
+const pre=document.getElementById('pre');pre.innerHTML+=Object.keys(PRE).map(k=>`<option>${k}</option>`).join('');
+pre.addEventListener('change',()=>{const p=PRE[pre.value];if(!p)return;snap();const o=st;st=blank();st.rval=o.rval;st.shn=o.shn;st.shv=o.shv;st.m.box=o.m.box;
+ st.els=JSON.parse(JSON.stringify(p.els));['V1','V2'].forEach(k=>{if(p[k]){Object.assign(st.src[k],{v:p[k][0],p:p[k][1],n:p[k][2],show:true})}});pre.value='';draw()});
+if(!load()&&!st.els.length){const p=PRE['Sèrie 330 + 820'];st.els=JSON.parse(JSON.stringify(p.els));Object.assign(st.src.V1,{p:p.V1[1],n:p.V1[2]})}
+draw();
+}
+</script>
+</body>
+</html>
