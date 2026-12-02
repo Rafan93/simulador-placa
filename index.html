@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ca">
 <head>
@@ -7,11 +8,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
-/* VOICE: banc de laboratori, directe i fàcil, com Tinkercad
-   IDEA: la taula del laboratori: placa negra, font i multímetre reals al costat
-   PICTURE: tota la taula és l'eina; tot s'arrossega
-   COLOUR and TYPE: banc gris clar, placa negra, borns vermells, multímetre blau; Barlow + Share Tech Mono
-   LAYOUT: barra de peces a dalt, taula al centre, ajuda a sota */
 :root{color-scheme:light dark;--bg:light-dark(#e9e7e2,#141414);--panel:light-dark(#fff,#1e1e1e);--ink:light-dark(#1a1a1a,#ececec);--mut:light-dark(#5d5d5d,#a9a9a9);--line:light-dark(#d4d1cb,#343434);--acc:#1f6fd0;--warn:light-dark(#b42318,#ff8a80);--ok:light-dark(#1f7a3a,#6fd08c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -50,6 +46,7 @@ th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right;white
 th:first-child,td:first-child{text-align:left}
 label.ck{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-right:12px}
 .small{font-size:14px;color:var(--mut)}
+footer{text-align:center;padding:8px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
 @media(prefers-reduced-motion:no-preference){.blink{animation:bl 1s ease-in-out infinite}@keyframes bl{50%{opacity:.3}}}
 @media(min-width:1000px){
 body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
@@ -61,6 +58,7 @@ header{padding:6px max(1.5vw,10px) 0}h1{font-size:22px}header p{font-size:14px}
 #sv{width:100%;height:100%}
 .info{grid-template-columns:minmax(0,1fr);padding:0;overflow:auto;min-height:0;align-content:start;gap:10px}
 .card{padding:10px 14px}#say{font-size:15px}.how{grid-template-columns:minmax(0,1fr)}.how svg{height:60px}.how div{font-size:14px}
+footer{flex-shrink:0}
 }
 </style>
 </head>
@@ -94,9 +92,14 @@ header{padding:6px max(1.5vw,10px) 0}h1{font-size:22px}header p{font-size:14px}
 </div></div>
 </div>
 </div>
+
+<footer>
+  © 2026 · Ferran Calmaestra Feixa
+</footer>
+
 <script>
 {
-const COLS={A:80,B:200,C:320,D:440,E:560,F:680},ROWS=[120,300,480,660,840],HB=[210,390,570,750];
+const COLS={A:80,B:200,C:320,D:440,E:560,F:680},ROWS=[120,300,480,660,840];
 const RX=24,RY=38,BD=28,VX=785,VY=[140,230,320,410,500,590,680,770,860];
 const S={},G={};
 const addS=(id,x,y,g,k)=>{S[id]={x,y,g};(G[g]=G[g]||{k,s:[]}).s.push(id)};
